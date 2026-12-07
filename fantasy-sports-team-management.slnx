@@ -1,3 +1,5 @@
 <Solution>
   <Project Path="TeamService/TeamService.csproj" />
+  <Project Path="PerformanceService/PerformanceService.csproj" />
+  <Project Path="PlayerService/PlayerService.csproj" />
 </Solution>
