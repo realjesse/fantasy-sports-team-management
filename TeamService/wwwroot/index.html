@@ -39,9 +39,9 @@
             cursor: pointer;
         }
 
-        button:hover {
-            background-color: #45a049;
-        }
+            button:hover {
+                background-color: #45a049;
+            }
 
         input, select {
             padding: 10px;
@@ -55,14 +55,18 @@
         .results {
             margin-top: 20px;
         }
-
-        .results pre {
-            background: #eee;
-            padding: 10px;
-            border-radius: 4px;
-            white-space: pre-wrap;
-            word-wrap: break-word;
+        
+        .results:empty{
+            display: none;
         }
+
+            .results pre {
+                background: #eee;
+                padding: 10px;
+                border-radius: 4px;
+                white-space: pre-wrap;
+                word-wrap: break-word;
+            }
     </style>
 </head>
 <body>
@@ -73,16 +77,57 @@
 
     <section id="team-management">
         <h2>Team Management</h2>
+
+        <!--Create a team-->
         <form id="create-team-form">
             <label for="team-name">Create a New Team</label>
             <input type="text" id="team-name" placeholder="Enter team name" required>
             <button type="submit">Create Team</button>
         </form>
         <div class="results" id="team-results"></div>
+
+        <!--View all teams-->
+        <button id="list-teams">View all Teams</button>
+        <div class="results" id="list-teams-results"></div>
+
+        <!--Update team name-->
+        <form id="update-team-form">
+            <label for="update-team-id">Rename a Team</label>
+            <input type="number" id="update-team-id" placeholder="Enter team ID" required />
+            <input type="text" id="update-team-name" placeholder="Enter new team name" required />
+            <button type="submit">Update team name</button>
+        </form>
+        <div class="results" id="update-team-results"></div>
+
+        <!--View a team with its players-->
+        <form id="view-team-form">
+            <label for="view-team-id">View a team</label>
+            <input type="number" id="view-team-id" placeholder="Enter team Id" required />
+            <button type="submit">View Team</button>
+        </form>
+        <div class="results" id="view-team-results"></div>
     </section>
 
     <section id="player-management">
         <h2>Player Management</h2>
+
+        <!-- List all players -->
+        <button id="list-players">List All Players</button>
+        <div class="results" id="list-results"></div>
+
+        <!-- Add a new player -->
+        <form id="add-player-form">
+            <label for="player-name">Add a New Player</label>
+            <input type="text" id="player-name" placeholder="Enter player name" required>
+            <label for="player-position">Position</label>
+            <input type="text" id="player-position" placeholder="Enter position" required>
+            <label for="player-team">Team Name (optional)</label>
+            <input type="text" id="player-team" placeholder="Enter team name">
+            <button type="submit">Add Player</button>
+        </form>
+        <div class="results" id="add-results"></div>
+
+        <!-- Draft a player -->
         <form id="draft-player-form">
             <label for="player-id">Draft a Player</label>
             <input type="number" id="player-id" placeholder="Enter player ID" required>
@@ -90,7 +135,15 @@
             <input type="number" id="team-id" placeholder="Enter team ID" required>
             <button type="submit">Draft Player</button>
         </form>
-        <div class="results" id="player-results"></div>
+        <div class="results" id="draft-results"></div>
+
+        <!-- Release a player -->
+        <form id="release-player-form">
+            <label for="release-id">Release a Player</label>
+            <input type="number" id="release-id" placeholder="Enter player ID" required>
+            <button type="submit">Release Player</button>
+        </form>
+        <div class="results" id="release-results"></div>
     </section>
 
     <section id="performance-tracking">
@@ -106,14 +159,31 @@
     </section>
 
     <script>
-        const apiBaseUrl = "https://your-api-base-url.com"; // Replace with your deployed API URL
+        //replace urls with deployed urls once deployed
+        const apiBaseUrl = "https://localhost:7162"; // local team service url
+        const PlayerServiceUrl = "https://localhost:7164";  // Player service
+        const PerformanceServiceUrl = ""
+
+        //clear result divs whenever button is pressed in another form to reduce visual clutter
+        //result divs in section being used stays visible so success/result messages can still be displayed
+        document.addEventListener("click", (e) => {
+            if (e.target.tagName !== "BUTTON") return;
+
+            const currentSection = e.target.closest("section");
+
+            document.querySelectorAll("section").forEach(section => {
+                if (section !== currentSection) {
+                    section.querySelectorAll(".results").forEach(div => div.innerHTML = "");
+                }
+            });
+        });
 
         // Create a new team
         document.getElementById("create-team-form").addEventListener("submit", async (e) => {
             e.preventDefault();
             const teamName = document.getElementById("team-name").value;
 
-            const response = await fetch(`${apiBaseUrl}/teams`, {
+            const response = await fetch(`${apiBaseUrl}/api/Team`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ teamName })
@@ -123,20 +193,98 @@
             document.getElementById("team-results").innerHTML = `<pre>${JSON.stringify(result, null, 2)}</pre>`;
         });
 
+        //view one team with its players
+        document.getElementById("view-team-form").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const id = document.getElementById("view-team-id").value;
+
+            const response = await fetch(`${apiBaseUrl}/api/Team/${id}`);
+            if (!response.ok) {
+                document.getElementById("view-team-results").innerHTML = `<pre>Team not found</pre>`;
+                return;
+            }
+
+            const result = await response.json();
+            document.getElementById("view-team-results").innerHTML = `<pre>${JSON.stringify(result, null, 2)}</pre>`;
+        });
+
+        //view all teams
+        document.getElementById("list-teams").addEventListener("click", async () => {
+            const response = await fetch(`${apiBaseUrl}/api/Team`);
+            const result = await response.json();
+            document.getElementById("list-teams-results").innerHTML = `<pre>${JSON.stringify(result, null, 2)}</pre>`;
+        });
+
+        //update team's name
+        document.getElementById("update-team-form").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const id = document.getElementById("update-team-id").value;
+            const teamName = document.getElementById("update-team-name").value;
+
+            const response = await fetch(`${apiBaseUrl}/api/Team/${id}`, {
+                method: "PUT",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ teamName })
+            });
+
+            if (response.status === 404) {
+                document.getElementById("update-team-results").innerHTML = `<pre>Team not found</pre>`;
+                return;
+            }
+
+            const result = await response.json();
+            document.getElementById("update-team-results").innerHTML = `<pre>${JSON.stringify(result, null, 2)}</pre>`;
+        });
+
+        // List all players
+        document.getElementById("list-players").addEventListener("click", async () => {
+            const response = await fetch(`${PlayerServiceUrl}/players`);
+            const result = await response.json();
+            document.getElementById("list-results").innerHTML = `<pre>${JSON.stringify(result, null, 2)}</pre>`;
+        });
+
+        // Add a new player
+        document.getElementById("add-player-form").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const name = document.getElementById("player-name").value;
+            const position = document.getElementById("player-position").value;
+            const teamName = document.getElementById("player-team").value;
+
+            const response = await fetch(`${PlayerServiceUrl}/players`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ name, position, teamName })
+            });
+
+            const result = await response.text();
+            document.getElementById("add-results").innerHTML = `<pre>${result}</pre>`;
+        });
+
         // Draft a player
         document.getElementById("draft-player-form").addEventListener("submit", async (e) => {
             e.preventDefault();
             const playerId = document.getElementById("player-id").value;
             const teamId = document.getElementById("team-id").value;
 
-            const response = await fetch(`${apiBaseUrl}/players/draft`, {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ playerId: Number(playerId), teamId: Number(teamId) })
+            const response = await fetch(`${PlayerServiceUrl}/players/${playerId}/draft?teamId=${teamId}`, {
+                method: "PUT"
             });
 
-            const result = await response.json();
-            document.getElementById("player-results").innerHTML = `<pre>${JSON.stringify(result, null, 2)}</pre>`;
+            const result = await response.text();
+            document.getElementById("draft-results").innerHTML = `<pre>${JSON.stringify(result, null, 2)}</pre>`;
+        });
+
+        // Release a player
+        document.getElementById("release-player-form").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const playerId = document.getElementById("release-id").value;
+
+            const response = await fetch(`${PlayerServiceUrl}/players/${playerId}/release`, {
+                method: "PUT"
+            });
+
+            const result = await response.text();
+            document.getElementById("release-results").innerHTML = `<pre>${result}</pre>`;
         });
 
         // Simulate competition
