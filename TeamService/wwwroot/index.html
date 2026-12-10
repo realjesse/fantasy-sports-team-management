@@ -170,11 +170,8 @@
         //Player Service
         //const PlayerServiceUrl = "https://localhost:7164";  // for local testing
         const PlayerServiceUrl = "https://app-playerservice-dqadc6gugmgfeffv.belgiumcentral-01.azurewebsites.net";
-
-        const deployedPerformanceServiceUrl = ""; // Set to the PerformanceService HTTPS origin after deployment.
-        const performanceServiceUrl = window.location.hostname === "localhost"
-            ? "https://localhost:7154"
-            : deployedPerformanceServiceUrl;
+        
+        const performanceServiceUrl = "https://app-performanceservice-hhgafdg9ephja2cb.belgiumcentral-01.azurewebsites.net"
 
         //clear result divs whenever button is pressed in another form to reduce visual clutter
         //result divs in section being used stays visible so success/result messages can still be displayed
