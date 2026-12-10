@@ -156,12 +156,6 @@
         <div class="results" id="competition-results" role="status"></div>
     </section>
 
-    <section id="leaderboard">
-        <h2>Leaderboard</h2>
-        <button id="view-leaderboard">View Leaderboard</button>
-        <div class="results" id="leaderboard-results"></div>
-    </section>
-
     <script>
         //replace urls with deployed urls once deployed
         //const apiBaseUrl = "https://localhost:7162"; // for local team service testing
@@ -328,13 +322,6 @@
             } finally {
                 button.disabled = false;
             }
-        });
-
-        // View leaderboard
-        document.getElementById("view-leaderboard").addEventListener("click", async () => {
-            const response = await fetch(`${apiBaseUrl}/leaderboard`);
-            const result = await response.json();
-            document.getElementById("leaderboard-results").innerHTML = `<pre>${JSON.stringify(result, null, 2)}</pre>`;
         });
     </script>
 </body>
