@@ -24,9 +24,7 @@ namespace TeamService.Controllers
             {
                 return await playerHttp.GetFromJsonAsync<List<Player>>($"{playerUrl}/players");
             }
-            catch (Exception ex) when (ex is HttpRequestException
-            || ex is TaskCanceledException
-            || ex is System.Text.Json.JsonException)
+            catch (Exception ex)
             {
                 //player service is down, too slow, or data return is unexpected
                 //team is still returned even if player service fails
