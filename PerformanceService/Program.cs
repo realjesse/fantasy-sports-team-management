@@ -9,6 +9,11 @@ builder.Services.AddDbContext<PerformanceContext>(options =>
         builder.Configuration.GetConnectionString("DefaultConnection"),
         sql => sql.MigrationsHistoryTable("__EFMigrationsHistory", PerformanceContext.Schema)));
 
+const string teamFrontendPolicy = "TeamFrontend";
+var teamFrontendOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
+builder.Services.AddCors(options => options.AddPolicy(teamFrontendPolicy, policy =>
+    policy.WithOrigins(teamFrontendOrigins).WithMethods("GET", "POST")));
+
 builder.Services.AddControllers();
 // Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
 builder.Services.AddEndpointsApiExplorer();
@@ -24,6 +29,8 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+app.UseRouting();
+app.UseCors(teamFrontendPolicy);
 
 app.UseAuthorization();
 
