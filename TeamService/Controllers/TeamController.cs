@@ -26,7 +26,7 @@ namespace TeamService.Controllers
             }
             catch (Exception ex)
             {
-                //player service is down, too slow, or data return is unexpected
+                //catch any exception that the player service may throw
                 //team is still returned even if player service fails
                 Console.WriteLine($"Player call failed: {ex.Message}");
                 return null;
