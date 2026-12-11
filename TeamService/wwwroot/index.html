@@ -148,14 +148,12 @@
 
     <section id="performance-tracking">
         <h2>Performance Tracking</h2>
-        <button id="simulate-competition">Simulate Competition</button>
-        <div class="results" id="competition-results"></div>
-    </section>
-
-    <section id="leaderboard">
-        <h2>Leaderboard</h2>
-        <button id="view-leaderboard">View Leaderboard</button>
-        <div class="results" id="leaderboard-results"></div>
+        <form id="simulate-competition-form">
+            <label for="performance-player-id">Player ID</label>
+            <input type="number" id="performance-player-id" min="1" max="2147483647" step="1" required>
+            <button type="submit">Simulate Competition</button>
+        </form>
+        <div class="results" id="competition-results" role="status"></div>
     </section>
 
     <script>
@@ -166,8 +164,8 @@
         //Player Service
         //const PlayerServiceUrl = "https://localhost:7164";  // for local testing
         const PlayerServiceUrl = "https://app-playerservice-dqadc6gugmgfeffv.belgiumcentral-01.azurewebsites.net";
-
-        const PerformanceServiceUrl = ""
+        
+        const performanceServiceUrl = "https://app-performanceservice-hhgafdg9ephja2cb.belgiumcentral-01.azurewebsites.net"
 
         //clear result divs whenever button is pressed in another form to reduce visual clutter
         //result divs in section being used stays visible so success/result messages can still be displayed
@@ -293,17 +291,37 @@
         });
 
         // Simulate competition
-        document.getElementById("simulate-competition").addEventListener("click", async () => {
-            const response = await fetch(`${apiBaseUrl}/competitions/simulate`, { method: "POST" });
-            const result = await response.json();
-            document.getElementById("competition-results").innerHTML = `<pre>${JSON.stringify(result, null, 2)}</pre>`;
-        });
+        document.getElementById("simulate-competition-form").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const playerId = document.getElementById("performance-player-id").valueAsNumber;
+            const results = document.getElementById("competition-results");
+            const button = e.currentTarget.querySelector("button");
 
-        // View leaderboard
-        document.getElementById("view-leaderboard").addEventListener("click", async () => {
-            const response = await fetch(`${apiBaseUrl}/leaderboard`);
-            const result = await response.json();
-            document.getElementById("leaderboard-results").innerHTML = `<pre>${JSON.stringify(result, null, 2)}</pre>`;
+            if (!performanceServiceUrl) {
+                results.textContent = "PerformanceService is not configured for this site yet.";
+                return;
+            }
+
+            button.disabled = true;
+            results.textContent = "Simulating competition…";
+            try {
+                const response = await fetch(`${performanceServiceUrl}/api/performance/${playerId}/simulate`, {
+                    method: "POST"
+                });
+                if (!response.ok) {
+                    results.textContent = `Simulation failed (HTTP ${response.status}).`;
+                    return;
+                }
+
+                const stats = await response.json();
+                const totals = document.createElement("pre");
+                totals.textContent = `Player ${stats.playerId}\nGames played: ${stats.gamesPlayed}\nYards: ${stats.yards}\nTouchdowns: ${stats.touchdowns}`;
+                results.replaceChildren(totals);
+            } catch {
+                results.textContent = "Could not reach PerformanceService.";
+            } finally {
+                button.disabled = false;
+            }
         });
     </script>
 </body>
