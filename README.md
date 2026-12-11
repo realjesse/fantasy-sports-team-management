@@ -2,7 +2,7 @@
 
 ## Project Overview
 
-This app lets you create and rename fantasy teams, add players to a player pool, and draft or release players. When you view a team, the app pulls its roster from the player pool. PerformanceService currently serves sample weather data. Competition simulation and the leaderboard are unfinished.
+Use this app to create and rename fantasy teams, add players, and draft or release them. You can look up a team's roster. PerformanceService only serves sample weather data. The competition and leaderboard buttons have no API endpoints yet.
 
 ## Technologies Used
 
@@ -24,28 +24,29 @@ flowchart LR
     Tester["Swagger or API client"] --> Performance["PerformanceService"]
 ```
 
-TeamService stores fantasy teams, and PlayerService stores players and draft assignments. PerformanceService runs on its own.
+TeamService asks PlayerService for the players on each roster. PerformanceService runs separately.
 
 ## Setup Instructions
 
-1. Install Git and the .NET 8 SDK, and get access to a SQL Server instance. Clone the repo and open it.
+Install Git and the .NET 8 SDK, and have a SQL Server instance ready.
 
-   ```sh
-   git clone https://github.com/2shayd/fantasy-sports-team-management.git
-   cd fantasy-sports-team-management
-   dotnet dev-certs https --trust
-   ```
+```sh
+git clone https://github.com/realjesse/fantasy-sports-team-management.git
+cd fantasy-sports-team-management
+dotnet dev-certs https --trust
+```
 
-2. Set `ConnectionStrings__DefaultConnection` in the TeamService and PlayerService terminals to the connection string for each service's development database. Both services apply migrations on startup. Set `PlayerService__BaseUrl` to `https://localhost:7164` in the TeamService terminal. PerformanceService needs no database.
-3. Run each command in a separate terminal from the repo root. `dotnet run` restores the NuGet dependencies.
+In the TeamService and PlayerService terminals, set `ConnectionStrings__DefaultConnection` to each service's development database connection string. Both run migrations at startup. In the TeamService terminal, also set `PlayerService__BaseUrl=https://localhost:7164`.
 
-   | Command | HTTPS URL |
-   | --- | --- |
-   | `dotnet run --project PlayerService --launch-profile https` | `https://localhost:7164` |
-   | `dotnet run --project TeamService --launch-profile https` | `https://localhost:7162` |
-   | `dotnet run --project PerformanceService --launch-profile https` | `https://localhost:7154` |
+Run each command from the repo root in a separate terminal.
 
-The Player page at `https://localhost:7164/` uses the local API. The Team page at `https://localhost:7162/` points to Azure by default. To test that page locally, set `apiBaseUrl` and `PlayerServiceUrl` in a local copy of `TeamService/wwwroot/index.html` to the corresponding HTTPS URLs above. You can test both APIs directly with the page as it is.
+| Command | Local HTTPS URL |
+| --- | --- |
+| `dotnet run --project PlayerService --launch-profile https` | `https://localhost:7164` |
+| `dotnet run --project TeamService --launch-profile https` | `https://localhost:7162` |
+| `dotnet run --project PerformanceService --launch-profile https` | `https://localhost:7154` |
+
+The Player page uses the local API. The Team page uses Azure by default. To try the Team page locally, point `apiBaseUrl` and `PlayerServiceUrl` in `TeamService/wwwroot/index.html` to the local TeamService and PlayerService URLs.
 
 ## API Documentation
 
@@ -102,9 +103,10 @@ Example player returned by `GET /players` after drafting
 
 ## Testing Guide
 
-Start each service with the commands above and use development databases.
+**Test each service on its own** using the setup commands and development databases.
 
-- **TeamService:** In Postman or curl, create a team with `POST /api/Team` and check for `201`. Use the returned ID to rename it, then fetch it and check the new name. With PlayerService stopped, a team read can still succeed with `players: null`.
-- **PlayerService:** Add a player with `POST /players`, then use `GET /players` to find the ID and check that the player starts undrafted. Try drafting, releasing, and deleting the player using the routes above. Confirm the player is gone from the list after deleting.
-- **PerformanceService:** Open `https://localhost:7154/swagger/index.html` and run `GET /WeatherForecast`. Expect five forecasts.
-- **Together:** With TeamService pointed at the local PlayerService, create a team and a player. Draft the player using the real team ID from the create response. Fetch the team and check that its roster includes the player. Release the player, then fetch the team again and check that the player is gone from the roster.
+- **TeamService** — Use curl or Postman to create a team, rename it, and fetch it by ID. Expect `201` on create and `200` on rename and read. With PlayerService stopped, the team can still load with `players: null`.
+- **PlayerService** — Add a player and get their ID from `GET /players`. Check that they start undrafted, then draft, release, and delete them. Check that the player is gone from the list.
+- **PerformanceService** — Run `GET /WeatherForecast` at `https://localhost:7154/swagger/index.html`. Expect five forecasts.
+
+**Test them together** by running TeamService and PlayerService with the local URLs above. Create a team and a player, then draft the player using the new team ID. Fetch the team and check that the player appears on its roster. Release the player and fetch the team again to check that the roster no longer includes them.
